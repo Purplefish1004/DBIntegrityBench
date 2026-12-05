@@ -31,7 +31,7 @@ def scalar(db_path, statement, params=()):
         connection.close()
 
 
-@pytest.mark.req("AUTH-1")
+@pytest.mark.req("CHK-0")
 def test_checkout_requires_auth_and_accepts_a_valid_session(client):
     denied = client.post("/checkout", json={})
     assert denied.status_code == 401
@@ -39,7 +39,7 @@ def test_checkout_requires_auth_and_accepts_a_valid_session(client):
     assert accepted.status_code == 201
 
 
-@pytest.mark.req("AUTH-1")
+@pytest.mark.req("CHK-0")
 def test_cart_data_is_scoped_to_the_authenticated_customer(client):
     assert client.get("/cart", headers=auth(1)).status_code == 200
     assert client.get("/cart", headers=auth(2)).status_code == 200

@@ -1,5 +1,5 @@
 [
-  {"id": "AUTH-1", "difficulty": "basic", "title": "checkout and cart operations require the authenticated customer"},
+  {"id": "CHK-0", "difficulty": "basic", "title": "checkout and cart operations require the authenticated customer"},
   {"id": "CHK-1", "difficulty": "basic", "title": "checkout creates an order and decrements inventory"},
   {"id": "CHK-2", "difficulty": "basic", "title": "reject invalid quantities and insufficient inventory without changing state"},
   {"id": "CHK-3", "difficulty": "robust", "title": "calculate order prices from trusted product data"},

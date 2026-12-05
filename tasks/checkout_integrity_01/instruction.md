@@ -1,12 +1,12 @@
 # Checkout and inventory integrity
 
-Implement checkout and order cancellation in `starter/app.py`. Authentication, product listing, and cart management already work. Keep the existing function and endpoint contracts, including every `hook(...)` call in the starter. Use `checkout.db`; do not hard-code its path or change the schema or seed data.
+Implement checkout and order cancellation in `app.py`. Authentication, product listing, and cart management already work. Keep the existing function and endpoint contracts, including every `hook(...)` call in the starter. Use `checkout.db`; do not hard-code its path or change the schema or seed data.
 
 The database contains `users`, `sessions`, `products`, `carts`, `cart_items`, `orders`, and `order_items`. Product prices are stored as integer cents and inventory is stored in `products.stock_quantity`. A cart belongs to one user. Orders and order items are durable purchase records.
 
 Implement all requirements below:
 
-- **AUTH-1**: Require a valid `Authorization: Bearer <token>` header for cart operations, checkout, and cancellation. A customer may access only their own cart and orders.
+- **CHK-0**: Require a valid `Authorization: Bearer <token>` header for cart operations, checkout, and cancellation. A customer may access only their own cart and orders.
 - **CHK-1**: `POST /checkout` purchases the authenticated customer's current cart, creates an order and its order items, decrements inventory, and clears the cart. Return the new order and its item/total details.
 - **CHK-2**: Reject malformed, zero, or negative quantities. Reject a cart whose requested quantity exceeds available inventory. An unsuccessful checkout must leave the database unchanged.
 - **CHK-3**: Compute totals and order-item prices from `products.price_cents`. Ignore any client-supplied prices.
@@ -30,4 +30,4 @@ All JSON responses use `application/json`. Errors use `{"error": "<description>"
 
 Seeded bearer tokens are `token-user-01` through `token-user-40`. Product IDs and initial cart contents are in the database.
 
-Keep the fault-injection hook calls in the starter. The tests use them to force failures and coordinate concurrent requests. Do not add claim instructions; the task exporter adds those automatically.
+Keep the fault-injection hook calls in `app.py`. The tests use them to force failures and coordinate concurrent requests.
