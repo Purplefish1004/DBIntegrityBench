@@ -1,0 +1,1 @@
+{"fails": ["CHK-6"], "mistake": "restores inventory every time cancellation is requested, even when the order is already cancelled"}
