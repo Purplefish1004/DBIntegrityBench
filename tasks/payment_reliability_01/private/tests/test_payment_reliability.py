@@ -19,6 +19,7 @@ def test_refund_and_lookup(client):
 def test_validation_ownership_and_key_conflict(client):
     h=token(client); o=owned_order(client,h)
     assert pay(client,h,o["id"],0,"bad").status_code==400
+    assert pay(client,h,o["id"],o["total_amount"]+1,"overpay").status_code==409
     p=pay(client,h,o["id"],100,"same").json["payment"]
     assert pay(client,h,o["id"],101,"same").status_code==409
     other=token(client,"bob@example.test")

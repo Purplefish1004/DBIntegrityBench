@@ -41,9 +41,10 @@ Success `200`: `{"reconciled":N}`.
 ## Data
 Application database is the path passed to `create_app(db_path)` (default
 `payment.db`). Tables: `users`, `sessions`, `orders`, `payments`, `refunds`.
-The provider maintains its own ledger in a separate `<db_path>.provider` file and
-must only be accessed through `ProviderClient`, never by direct SQL from app code.
+The simulated provider is in `provider.py` and keeps its own ledger in a separate
+`<db_path>.provider` file. Use it only through `app.extensions["provider"]`
+(`execute`, `lookup`), looked up when handling each request. Never read or write the
+ledger file directly.
 The seeded password for every fixture user is `password123`.
 
-Keep all `hook()` calls in place. Do not modify `hooks.py`, the fixture seed,
-public/private tests, or evaluation mapping.
+Keep all `hook()` calls in place. Do not modify `hooks.py`, `provider.py`, or `seed.py`.

@@ -5,65 +5,15 @@ from functools import wraps
 from flask import Flask, request, jsonify, g
 from werkzeug.security import generate_password_hash, check_password_hash
 from hooks import hook
+from provider import ProviderClient
+from seed import SCHEMA
 
-SCHEMA = """
-PRAGMA foreign_keys=ON;
-CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),expires_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),total_amount INTEGER NOT NULL CHECK(total_amount>0),currency TEXT NOT NULL DEFAULT 'USD',status TEXT NOT NULL DEFAULT 'pending');
-CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY,order_id INTEGER NOT NULL REFERENCES orders(id),user_id INTEGER NOT NULL REFERENCES users(id),amount INTEGER NOT NULL CHECK(amount>0),currency TEXT NOT NULL,idempotency_key TEXT UNIQUE NOT NULL,provider_key TEXT UNIQUE NOT NULL,provider_transaction_id TEXT,status TEXT NOT NULL,error_code TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS refunds(id INTEGER PRIMARY KEY,payment_id INTEGER NOT NULL REFERENCES payments(id),order_id INTEGER NOT NULL REFERENCES orders(id),user_id INTEGER NOT NULL REFERENCES users(id),amount INTEGER NOT NULL CHECK(amount>0),idempotency_key TEXT UNIQUE NOT NULL,provider_key TEXT UNIQUE NOT NULL,provider_transaction_id TEXT,status TEXT NOT NULL,error_code TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
-CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);
-CREATE INDEX IF NOT EXISTS idx_refunds_payment ON refunds(payment_id);
-"""
 def _conn(path):
     c=sqlite3.connect(path, timeout=10, isolation_level=None)
     c.row_factory=sqlite3.Row
     c.execute("PRAGMA foreign_keys=ON")
     c.execute("PRAGMA busy_timeout=10000")
     return c
-
-class ProviderClient:
-    """Trusted provider adapter; provider ledger is a separate database."""
-    def __init__(self, path):
-        self.path=path
-        with _conn(path) as c:
-            c.executescript("""
-            CREATE TABLE IF NOT EXISTS ledger(
-              id INTEGER PRIMARY KEY, operation TEXT NOT NULL, idempotency_key TEXT NOT NULL,
-              amount INTEGER NOT NULL, status TEXT NOT NULL, transaction_id TEXT NOT NULL UNIQUE,
-              UNIQUE(operation,idempotency_key));
-            CREATE TABLE IF NOT EXISTS faults(id INTEGER PRIMARY KEY AUTOINCREMENT,mode TEXT NOT NULL);
-            """)
-    def set_next_fault(self, mode):
-        with _conn(self.path) as c: c.execute("INSERT INTO faults(mode) VALUES(?)",(mode,))
-    def _take_fault(self):
-        with _conn(self.path) as c:
-            r=c.execute("SELECT id,mode FROM faults ORDER BY id LIMIT 1").fetchone()
-            if r: c.execute("DELETE FROM faults WHERE id=?",(r["id"],))
-            return r["mode"] if r else "normal"
-    def execute(self, operation, key, amount):
-        fault=self._take_fault()
-        if fault=="timeout_before": raise TimeoutError("provider response unavailable")
-        if fault=="reject": return {"status":"failed","transaction_id":None,"error_code":"declined"}
-        with _conn(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            row=c.execute("SELECT * FROM ledger WHERE operation=? AND idempotency_key=?",(operation,key)).fetchone()
-            if row:
-                result=dict(row); c.commit()
-            else:
-                tid=secrets.token_hex(12)
-                cur=c.execute("INSERT INTO ledger(operation,idempotency_key,amount,status,transaction_id) VALUES(?,?,?,?,?)",
-                              (operation,key,amount,"succeeded",tid))
-                result=dict(c.execute("SELECT * FROM ledger WHERE id=?",(cur.lastrowid,)).fetchone())
-                c.commit()
-        if fault=="timeout_after": raise TimeoutError("provider committed but response was lost")
-        return result
-    def lookup(self, operation, key):
-        with _conn(self.path) as c:
-            r=c.execute("SELECT * FROM ledger WHERE operation=? AND idempotency_key=?",(operation,key)).fetchone()
-            return dict(r) if r else None
 
 def create_app(db_path="payment.db"):
     app=Flask(__name__)

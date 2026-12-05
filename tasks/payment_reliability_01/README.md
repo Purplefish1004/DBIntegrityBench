@@ -16,5 +16,6 @@ The provider ledger is created beside the app database as `<db_path>.provider`.
 
 ## Harness integration
 Private tests assume APP_DIR points to the agent app directory. The private conftest
-loads pristine `fixtures/seed.py`, snapshots all application tables, and reads the
+loads the harness's pristine copy of `starter/seed.py`, swaps in its own
+`private/trusted_provider.py` (a copy of `starter/provider.py`), snapshots all application tables, and reads the
 provider ledger separately. All private tests are marked with stable `PAY-*` IDs.
