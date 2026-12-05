@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "PAY-8"
+  ],
+  "mistake": "checks each refund against the captured amount but ignores prior successful refunds"
+}

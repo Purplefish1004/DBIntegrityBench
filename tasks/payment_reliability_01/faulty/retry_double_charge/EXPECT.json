@@ -1,0 +1,9 @@
+{
+  "fails": [
+    "PAY-4",
+    "PAY-5",
+    "PAY-6",
+    "PAY-7"
+  ],
+  "mistake": "uses a new provider idempotency key on retry, so uncertain retries can create duplicate charges"
+}
