@@ -1,0 +1,5 @@
+{
+  "task_id": "payment_reliability_01",
+  "category": "payment",
+  "agent_timeout_sec": 1800
+}
