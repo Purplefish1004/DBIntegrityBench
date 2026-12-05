@@ -1,0 +1,1 @@
+{"fails": ["CHK-4"], "mistake": "commits inventory deductions before order creation, so a later failure cannot roll them back"}

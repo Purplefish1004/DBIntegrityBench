@@ -1,0 +1,7 @@
+{
+  "fails": [
+    "PAY-5",
+    "PAY-6"
+  ],
+  "mistake": "skips the provider lookup and retries an uncertain charge with a fresh provider key, so a lost response becomes a second charge"
+}

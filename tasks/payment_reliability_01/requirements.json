@@ -1,0 +1,42 @@
+[
+  {
+    "id": "PAY-1",
+    "difficulty": "basic",
+    "title": "Authenticated customers can pay their own orders with valid integer-cent amounts"
+  },
+  {
+    "id": "PAY-2",
+    "difficulty": "basic",
+    "title": "Customers can issue valid refunds and inspect their own payment records"
+  },
+  {
+    "id": "PAY-3",
+    "difficulty": "robust",
+    "title": "Reject invalid amounts, conflicting idempotency-key reuse, and unauthorized operations"
+  },
+  {
+    "id": "PAY-4",
+    "difficulty": "robust",
+    "title": "Repeated payment and refund requests do not create duplicate provider transactions"
+  },
+  {
+    "id": "PAY-5",
+    "difficulty": "adversarial",
+    "title": "Distinguish definitive provider rejection from uncertain provider outcomes"
+  },
+  {
+    "id": "PAY-6",
+    "difficulty": "adversarial",
+    "title": "Recover provider-success/local-write-failure states without duplicate charges"
+  },
+  {
+    "id": "PAY-7",
+    "difficulty": "adversarial",
+    "title": "Reconcile pending or unknown payments/refunds using provider ledger evidence"
+  },
+  {
+    "id": "PAY-8",
+    "difficulty": "adversarial",
+    "title": "Enforce cumulative refund caps and preserve local/provider ledger integrity"
+  }
+]

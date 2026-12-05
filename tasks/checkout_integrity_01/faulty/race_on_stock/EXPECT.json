@@ -1,0 +1,1 @@
+{"fails": ["CHK-5"], "mistake": "checks inventory outside a write transaction and uses a stale stock check for the deduction"}
