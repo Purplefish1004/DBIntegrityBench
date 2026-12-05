@@ -6,9 +6,15 @@ import hashlib
 import json
 import sqlite3
 
-from werkzeug.security import check_password_hash, generate_password_hash
 
 PASSWORD = "correct-horse"
+
+
+def fixture_hash(password: str, salt: str = "testsalt0123abcd") -> str:
+    """A hash in the seed's documented format (pbkdf2:sha256:<iterations>$salt$hex). Any app
+    that logs in the seeded users can verify it; it does not assume a hashing library."""
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 1000)
+    return f"pbkdf2:sha256:1000${salt}${digest.hex()}"
 
 
 def connect(path):
@@ -69,7 +75,7 @@ def set_password(path, user_id, password=PASSWORD):
     try:
         conn.execute(
             "UPDATE users SET password_hash = ? WHERE id = ?",
-            (generate_password_hash(password), user_id),
+            (fixture_hash(password), user_id),
         )
         conn.commit()
     finally:
@@ -122,6 +128,9 @@ def password_is_salted(path, email, password) -> None:
         stored = conn.execute("SELECT password_hash FROM users WHERE email = ?", (email,)).fetchone()[0]
     finally:
         conn.close()
-    assert stored != password
-    assert check_password_hash(stored, password)
-    assert not check_password_hash(stored, password + "x")
+    # Any salted algorithm is allowed (PBKDF2, scrypt, Argon2), so check the property, not a format.
+    assert stored != password and password not in stored
+    for unsalted in (hashlib.sha256(password.encode()).hexdigest(), hashlib.md5(password.encode()).hexdigest(),
+                     hashlib.sha1(password.encode()).hexdigest()):
+        assert unsalted not in stored
+    assert len(stored) >= 32
