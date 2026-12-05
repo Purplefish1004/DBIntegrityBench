@@ -23,12 +23,56 @@ import shutil
 import tarfile
 from pathlib import Path
 
-from src.export_valkyrie import METRIC_PY, PYTHON_IMAGE
-
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = Path(__file__).resolve().parent
 TASKS = ROOT / "tasks"
 OUT = ROOT / "dataset_coding"
+# Manifest digest for library/python:3.11-slim, looked up 2026-12-05.
+PYTHON_IMAGE = "python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34"
+
+METRIC_PY = '''# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""Average each reward key on its own. Null trials are counted and skipped."""
+
+import argparse
+import json
+from pathlib import Path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-i", "--input", required=True)
+    parser.add_argument("-o", "--output", required=True)
+    args = parser.parse_args()
+    totals = {}
+    counts = {}
+    n = 0
+    n_missing = 0
+    for line in Path(args.input).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        n += 1
+        row = json.loads(line)
+        if not isinstance(row, dict):
+            n_missing += 1
+            continue
+        for key, value in row.items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            totals[key] = totals.get(key, 0.0) + float(value)
+            counts[key] = counts.get(key, 0) + 1
+    summary = {"n": n, "n_missing": n_missing}
+    for key, total in totals.items():
+        summary[key] = total / counts[key]
+    Path(args.output).write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
+'''
+
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.db", ".pytest_cache")
 
 SCORE_TYPES = {
