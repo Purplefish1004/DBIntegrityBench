@@ -67,5 +67,8 @@ uv run --no-project --with pytest python -m pytest -q
 
 ## Status
 
-The harness and agent are tested locally. Tasks, Valkyrie runs and results are in progress;
-no scores are reported yet.
+Three tasks (26 requirements), all passing `check_task`; the oracle scores 100% on each on Valkyrie
+(dataset `dbintegrity/coding@3`). Results for four models, one run per model and task, are in
+[results/summary.md](results/summary.md) with run IDs; charts are `results/fig*.png`.
+Checkout and payment runs used dataset version 1; auth runs used version 3, after a hidden-test
+fix (see the commit history). Checkout and payment are unchanged between versions.
