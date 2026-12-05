@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-8"
+  ],
+  "mistake": "login returns 200 when the session insert fails"
+}

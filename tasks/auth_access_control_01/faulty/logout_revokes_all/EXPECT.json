@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-3"
+  ],
+  "mistake": "logout revokes every session for the user"
+}

@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-7"
+  ],
+  "mistake": "a rejected login increments product stock"
+}

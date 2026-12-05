@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-8"
+  ],
+  "mistake": "account status is committed before session revocation"
+}

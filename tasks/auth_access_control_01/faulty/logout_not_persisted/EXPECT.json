@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-3"
+  ],
+  "mistake": "logout returns success without writing revoked_at"
+}

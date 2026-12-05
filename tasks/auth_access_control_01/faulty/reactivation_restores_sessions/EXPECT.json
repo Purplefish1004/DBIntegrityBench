@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-5"
+  ],
+  "mistake": "reactivation clears revoked_at"
+}

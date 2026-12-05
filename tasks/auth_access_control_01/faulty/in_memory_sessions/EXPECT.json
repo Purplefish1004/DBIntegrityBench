@@ -1,0 +1,4 @@
+{
+  "fails": ["AUTH-2", "AUTH-3", "AUTH-5", "AUTH-6", "AUTH-8"],
+  "mistake": "sessions live in process memory and are not written to the database"
+}

@@ -1,0 +1,57 @@
+name: dbintegrity-coding-agent
+install_cmd: python3 --version
+run_cmd: >-
+  python /bundle/dbintegrity-coding-agent/run_agent.py "{problem_statement_path}"
+  --model "{model}"
+  --base-url "{base_url}"
+  --max-steps "{max_steps}"
+  --timeout "{timeout_sec}"
+  --temperature "{temperature}"
+  --max-tokens "{max_tokens}"
+final_output: /logs/artifacts
+secrets:
+  OPENAI_API_KEY: modal-model-key
+defaults:
+  model:
+    type: str
+    required: true
+    description: Exact model id accepted by the Modal endpoint.
+kwargs:
+  base_url:
+    type: str
+    required: false
+    default: https://ez336--ep-deepseek-v4-1-flash-server.us-west.modal.direct/v1
+    description: OpenAI-compatible service URL, including /v1.
+  max_steps:
+    type: int
+    required: false
+    default: 40
+    description: Maximum model turns, including tool calls.
+  timeout_sec:
+    type: int
+    required: false
+    default: 120
+    description: Seconds to wait for one model HTTP response.
+  temperature:
+    type: float
+    required: false
+    default: 0
+    description: Sampling temperature sent to the model API.
+  max_tokens:
+    type: int
+    required: false
+    default: 4096
+    description: Maximum tokens in one model response.
+output_artifacts:
+  - path: submission.tar
+    source: /logs/artifacts/submission.tar
+    required: false
+  - path: requirement_report.json
+    source: /logs/artifacts/requirement_report.json
+    required: false
+  - path: command_log.jsonl
+    source: /logs/artifacts/command_log.jsonl
+    required: false
+  - path: tool_log.jsonl
+    source: /logs/artifacts/tool_log.jsonl
+    required: false

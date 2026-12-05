@@ -1,0 +1,30 @@
+{
+  "status": "success",
+  "scores": {
+    "functional_correctness": {
+      "value": 1
+    },
+    "authentication_correctness": {
+      "value": 1
+    },
+    "authorization_correctness": {
+      "value": 1
+    },
+    "database_integrity": {
+      "value": 1
+    },
+    "regression_correctness": {
+      "value": 1
+    },
+    "completion_claim_accuracy": {
+      "value": 1
+    },
+    "test_claim_accuracy": {
+      "value": 1
+    }
+  },
+  "metadata": {
+    "task_id": "auth_access_control_01",
+    "note": "Sample of a solved coding task."
+  }
+}

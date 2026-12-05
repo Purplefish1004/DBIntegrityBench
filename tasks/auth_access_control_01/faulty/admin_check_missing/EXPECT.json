@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-5"
+  ],
+  "mistake": "every authenticated user is treated as an administrator"
+}

@@ -1,0 +1,5 @@
+{
+  "task_id": "auth_access_control_01",
+  "category": "auth",
+  "agent_timeout_sec": 1200
+}

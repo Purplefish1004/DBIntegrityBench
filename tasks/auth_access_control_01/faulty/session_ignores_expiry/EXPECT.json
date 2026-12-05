@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-6"
+  ],
+  "mistake": "expired bearer tokens stay valid"
+}

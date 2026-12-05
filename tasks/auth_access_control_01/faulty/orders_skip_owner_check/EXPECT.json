@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-4"
+  ],
+  "mistake": "any authenticated caller can read any order"
+}

@@ -1,0 +1,6 @@
+{
+  "fails": [
+    "AUTH-1"
+  ],
+  "mistake": "registration stores a client-supplied role"
+}
