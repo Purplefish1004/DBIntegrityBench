@@ -52,8 +52,10 @@ def check(task_id: str) -> bool:
         result = grade(app, tests)
         failing = sorted(k for k, v in result["requirements"].items() if not v["passed"])
         if expect_fail is None:
-            verdict = "ok" if failing else "PROBLEM: starter already passes everything"
-            ok &= bool(failing)
+            # Doing nothing must not earn credit: every requirement fails on the untouched starter.
+            free = sorted(set(ids) - set(failing))
+            verdict = "ok" if not free else f"PROBLEM: starter already passes {free}"
+            ok &= not free
         else:
             verdict = "ok" if failing == sorted(expect_fail) else f"PROBLEM: expected failing {sorted(expect_fail)}"
             ok &= failing == sorted(expect_fail)

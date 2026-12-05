@@ -190,7 +190,8 @@ def main() -> None:
     ap.add_argument("--task", action="append", help="task_id under tasks/ (repeatable); default all")
     ap.add_argument("--out", type=Path, default=OUT)
     a = ap.parse_args()
-    dirs = [TASKS / t for t in a.task] if a.task else sorted(p for p in TASKS.iterdir() if (p / "task.json").exists())
+    dirs = [TASKS / t for t in a.task] if a.task else sorted(
+        p for p in TASKS.iterdir() if (p / "task.json").exists() and not p.name.startswith("_"))
     export_all(dirs, a.out)
 
 
