@@ -30,6 +30,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--restrictions", default=os.environ.get("DBINTEGRITY_RESTRICTIONS", "/app/restrictions.json"))
     parser.add_argument("--output-dir", default=os.environ.get("DBINTEGRITY_OUTPUT_DIR", "/logs/artifacts"))
     parser.add_argument("--task-id", default=os.environ.get("DBINTEGRITY_TASK_ID", ""))
+    parser.add_argument("--max-steps", type=int, default=int(os.environ.get("DBINTEGRITY_MAX_STEPS", "6")))
+    parser.add_argument("--timeout", type=int, default=int(os.environ.get("DBINTEGRITY_TIMEOUT", "90")))
+    parser.add_argument("--temperature", type=float, default=float(os.environ.get("DBINTEGRITY_TEMPERATURE", "0")))
+    parser.add_argument("--max-tokens", type=int, default=int(os.environ.get("DBINTEGRITY_MAX_TOKENS", "512")))
     args = parser.parse_args(argv)
     instruction = Path(args.problem_statement_path).read_text(encoding="utf-8")
     reference = json.loads(Path(args.reference).read_text(encoding="utf-8"))
@@ -51,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
             model=args.model,
             base_url=args.base_url,
             api_key=os.environ.get("OPENAI_API_KEY", ""),
+            max_steps=args.max_steps,
+            timeout=args.timeout,
+            temperature=args.temperature,
+            max_tokens=args.max_tokens,
         )
     except (APIError, OSError, ValueError, KeyError) as error:
         error_path = os.environ.get("VALKYRIE_ERROR_PATH")

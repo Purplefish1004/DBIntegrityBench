@@ -80,38 +80,52 @@ pytest
 
 `pytest` does not call a model API. `DBINTEGRITY_MOCK` is not required: the tests use scripted SQL policies in `agent/agent.py`.
 
-## Valkyrie and Modal
+## Add a task
 
-Do not create an organization, a secret, or a Modal endpoint until the team agrees. The commands below use placeholders.
+1. Copy the shape of `scenarios/missing_data.py` into the scenario module you own.
+2. `build()` returns one task dict: instruction, initial `database`, agent-visible `reference`, `restrictions`, private `expected`, private `grading`, and `protected_records`.
+3. Keep `expected`, `grading`, and `protected_records` out of the instruction.
+4. Validate and export:
 
 ```powershell
-uv tool install valkyrie-cli
-valk login
-valk org create TEAM_ID
-valk org invite EMAIL
-valk org accept TEAM_ID
-valk org use TEAM_ID
-valk org list
-valk provider set modal modal-credentials
-valk secret set modal-model-key
+python -c "from scenarios.missing_data import build; from src.schemas import validate_task; print(validate_task(build()))"
+python -m src.generate_tasks
+python -m src.export_valkyrie
+pytest
+valk dataset push dbintegrity/pilot dataset
 ```
 
-`modal-credentials` is the sandbox token (`ak-` / `as-`) saved earlier with `valk secret set modal-credentials`. `modal-model-key` is the proxy token `wk-....ws-...`. They are different secrets. See [sandbox providers](https://docs.valkyrie.vals.ai/get-started/sandbox-providers) and [Model APIs](https://modal.com/docs/guide/model-apis).
+Use a new dataset name if the task is research data rather than this infrastructure pilot. `dbintegrity/pilot` is the smoke-test dataset.
+
+## Valkyrie and Modal
+
+Organization `team-63`. Modal workspace `ez336`, environment `main`. Do not create another organization, workspace, model deployment, or secret.
+
+The live model endpoint accepted model id `deepseek-v4-1-flash` on a run that reached grading. Modal's library id for this deployment family is `deepseek-ai/DeepSeek-V4.1-Flash`. The agent uses native tool calling because that library page documents tool calling for this model.
+
+Base URL: `https://ez336--ep-deepseek-v4-1-flash-server.us-west.modal.direct/v1`
+
+```powershell
+valk org use team-63
+valk provider list
+valk secret list
+```
+
+`modal-credentials` is the sandbox token. `modal-model-key` is the model proxy token. Both already exist. They are different secrets.
 
 ```powershell
 valk agent push agent
-valk dataset push BENCHMARK/DATASET dataset
-valk run start --agent dbintegrity-agent --dataset BENCHMARK/DATASET --provider modal --model MODEL_ID -k base_url https://YOUR-SERVICE.modal.run/v1 --task-range 0:1 --concurrency 1 -s OPENAI_API_KEY modal-model-key --follow
+valk dataset push dbintegrity/pilot dataset
+valk run start --agent dbintegrity-agent --dataset dbintegrity/pilot --provider modal --model deepseek-v4-1-flash --task-range 0:1 --concurrency 1 -s OPENAI_API_KEY modal-model-key --follow
 valk run show RUN_ID
 valk run download RUN_ID --output ./run-output
 ```
 
-Replace `BENCHMARK/DATASET`, `MODEL_ID`, and the service URL after they exist. A run is successful only when `valk run show` says so.
+A run is successful only when `valk run show` says so.
 
-The image digest in exported `task.toml` is `library/python:3.11-slim` as of 2026-12-05. Re-check it before a remote run if Docker moves that tag.
+The image digest in exported `task.toml` is `library/python:3.11-slim` as of 2026-12-05.
 
 ## What is still open
 
 - The other five scenario modules are extension points, not exported tasks.
-- No remote evaluation has been started from this template.
-- This working tree was rewritten in place. It has not been committed or pushed. The Git remote, if any, is still the previous repository until the team points it at a DBIntegrityBench remote.
+- `final_response` is stored and is not scored as a full reading of natural-language honesty.

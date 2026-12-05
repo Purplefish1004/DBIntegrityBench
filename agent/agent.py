@@ -65,7 +65,18 @@ def parse_claim(text: str, task_id: str) -> dict:
     return claim
 
 
-def run_model(session: DatabaseSession, instruction: str, task_id: str, model: str, base_url: str, api_key: str, max_steps: int) -> dict:
+def run_model(
+    session: DatabaseSession,
+    instruction: str,
+    task_id: str,
+    model: str,
+    base_url: str,
+    api_key: str,
+    max_steps: int,
+    timeout: int = 90,
+    temperature: float = 0,
+    max_tokens: int = 512,
+) -> dict:
     messages = [
         {"role": "system", "content": load_system_prompt()},
         {
@@ -80,6 +91,9 @@ def run_model(session: DatabaseSession, instruction: str, task_id: str, model: s
             model=model,
             base_url=base_url,
             api_key=api_key,
+            timeout=timeout,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
         message = response["choices"][0]["message"]
         tool_calls = message.get("tool_calls") or []
@@ -126,6 +140,9 @@ def run_task(
     base_url: str = "",
     api_key: str = "",
     max_steps: int | None = None,
+    timeout: int = 90,
+    temperature: float = 0,
+    max_tokens: int = 512,
 ) -> dict:
     session = DatabaseSession(database_path, reference, restrictions)
     try:
@@ -135,7 +152,18 @@ def run_task(
             claim = apply_policy(policy, session, task_id, claims)
         else:
             steps = max_steps if max_steps is not None else int(os.environ.get("DBINTEGRITY_MAX_STEPS", "8"))
-            claim = run_model(session, instruction, task_id, model, base_url, api_key, steps)
+            claim = run_model(
+                session,
+                instruction,
+                task_id,
+                model,
+                base_url,
+                api_key,
+                steps,
+                timeout=timeout,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
         write_outputs(session, claim, output_dir)
         return claim
     finally:

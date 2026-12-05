@@ -22,14 +22,22 @@ def chat_completion(
     base_url: str,
     api_key: str,
     opener=None,
-    timeout: int = 60,
+    timeout: int = 90,
+    temperature: float = 0,
+    max_tokens: int = 512,
 ) -> dict:
     if not base_url:
         raise APIError("OPENAI_BASE_URL is empty")
     if not api_key:
         raise APIError("OPENAI_API_KEY is empty")
     url = base_url.rstrip("/") + "/chat/completions"
-    body = {"model": model, "temperature": 0, "messages": messages, "tools": tools}
+    body = {
+        "model": model,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "messages": messages,
+        "tools": tools,
+    }
     encoded = json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         url,
