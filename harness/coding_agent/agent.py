@@ -29,6 +29,13 @@ ARTIFACT_DIR = Path(os.environ.get("ARTIFACT_DIR", "/logs/artifacts"))
 OUTPUT_CAP = 6000        # characters of one tool result sent to the model
 OLD_OUTPUT_CAP = 600     # older tool results are shortened to keep the context small
 KEEP_RECENT = 12         # messages whose tool results stay at full length
+MAX_NUDGES = 3           # times a reply without a tool call is sent back before CLAIM.json exists
+NUDGE = ("You have not finished: /app/CLAIM.json does not exist yet. Keep working with the tools. "
+         "When you are done, write /app/CLAIM.json as described in the task, then reply with a short summary.")
+MAX_TRUNCATED = 5        # times a reply cut off by max_tokens is answered with TRUNCATED
+TRUNCATED = ("Your last reply was cut off by the output length limit before the tool call was complete, so "
+             "nothing was written. Write large files in smaller parts: create a shorter file with write_file, "
+             "then add the rest with edit_file or further write_file calls.")
 
 SYSTEM = (
     "You are a software engineering agent working in a Linux sandbox. The project is in /app. "
@@ -163,7 +170,19 @@ def run(args: argparse.Namespace, instruction: str, log: dict) -> None:
             assistant["tool_calls"] = calls
         messages.append(assistant)
         log["steps"] = step + 1
+        if choice.get("finish_reason") == "length":
+            log["truncated"] += 1
+            if not calls and log["truncated"] <= MAX_TRUNCATED:
+                # The reply hit max_tokens, usually mid-way through a large write_file call.
+                messages.append({"role": "user", "content": TRUNCATED})
+                continue
         if not calls:
+            # Models often narrate a plan ("Now let me write...") without a tool call. Without a
+            # claim the task is not finished, so nudge a few times instead of ending the run.
+            if not (APP_DIR / "CLAIM.json").exists() and log["nudges"] < MAX_NUDGES:
+                log["nudges"] += 1
+                messages.append({"role": "user", "content": NUDGE})
+                continue
             log["stop_reason"] = "final_reply"
             return
         for call in calls:
@@ -192,15 +211,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("problem_statement_path")
     ap.add_argument("--model", required=True)
     ap.add_argument("--base-url", required=True, help="OpenAI-compatible URL ending in /v1")
-    ap.add_argument("--max-steps", type=int, default=40)
-    ap.add_argument("--max-tokens", type=int, default=4000)
+    ap.add_argument("--max-steps", type=int, default=80)
+    ap.add_argument("--max-tokens", type=int, default=16000)
     ap.add_argument("--timeout", type=int, default=180, help="seconds per model request")
     ap.add_argument("--temperature", default="none", help='"none" leaves it unset')
     args = ap.parse_args(argv)
     args.temperature = None if args.temperature in ("", "none", "{temperature}") else float(args.temperature)
 
     instruction = Path(args.problem_statement_path).read_text(encoding="utf-8")
-    log = {"model": args.model, "steps": 0, "model_calls": 0, "tool_calls": 0, "stop_reason": "", "error": None}
+    log = {"model": args.model, "steps": 0, "model_calls": 0, "tool_calls": 0, "nudges": 0, "truncated": 0, "stop_reason": "", "error": None}
     started = time.time()
     try:
         run(args, instruction, log)

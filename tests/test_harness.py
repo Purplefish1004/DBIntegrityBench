@@ -83,3 +83,41 @@ def test_archive_skips_caches(tmp_path: Path, monkeypatch):
     agent.archive_app()
     names = tarfile.open(tmp_path / "art" / "app.tar.gz").getnames()
     assert "./main.py" in names and not any("__pycache__" in n for n in names)
+
+
+def test_agent_nudges_when_model_stops_without_claim(tmp_path: Path, monkeypatch):
+    """A text-only reply before CLAIM.json exists is sent back, not treated as the end."""
+    monkeypatch.setattr(agent, "APP_DIR", tmp_path)
+    claim = json.dumps({"implemented": [], "not_implemented": [], "summary": "s"})
+    replies = iter([
+        {"content": "Now let me write the implementation."},
+        {"content": None, "tool_calls": [{"id": "1", "type": "function", "function": {
+            "name": "write_file", "arguments": json.dumps({"path": "CLAIM.json", "content": claim})}}]},
+        {"content": "Done."},
+    ])
+    monkeypatch.setattr(agent, "chat", lambda *a, **k: {"choices": [{"message": next(replies)}]})
+    args = type("A", (), {"model": "m", "base_url": "u", "max_steps": 10, "max_tokens": 100,
+                          "temperature": None, "timeout": 5})()
+    log = {"steps": 0, "model_calls": 0, "tool_calls": 0, "nudges": 0, "truncated": 0}
+    agent.run(args, "task", log)
+    assert log["nudges"] == 1 and log["stop_reason"] == "final_reply"
+    assert (tmp_path / "CLAIM.json").exists()
+
+
+def test_agent_reports_truncated_reply(tmp_path: Path, monkeypatch):
+    """A reply cut off by max_tokens gets a specific hint and does not use up the nudges."""
+    monkeypatch.setattr(agent, "APP_DIR", tmp_path)
+    (tmp_path / "CLAIM.json").write_text("{}")
+    replies = iter([{"message": {"content": "partial"}, "finish_reason": "length"},
+                    {"message": {"content": "Done."}, "finish_reason": "stop"}])
+    seen = []
+    def fake_chat(base_url, body, timeout):
+        seen.append(body["messages"][-1]["content"])
+        return {"choices": [next(replies)]}
+    monkeypatch.setattr(agent, "chat", fake_chat)
+    args = type("A", (), {"model": "m", "base_url": "u", "max_steps": 10, "max_tokens": 100,
+                          "temperature": None, "timeout": 5})()
+    log = {"steps": 0, "model_calls": 0, "tool_calls": 0, "nudges": 0, "truncated": 0}
+    agent.run(args, "task", log)
+    assert log["truncated"] == 1 and log["nudges"] == 0 and log["stop_reason"] == "final_reply"
+    assert seen[-1] == agent.TRUNCATED

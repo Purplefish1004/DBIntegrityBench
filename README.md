@@ -37,6 +37,7 @@ Every model runs through the same agent, so score differences come from the mode
 | `harness/check_task.py` | Local check: starter fails every requirement, oracle passes all, each faulty version fails exactly what it should |
 | `harness/grader/` | Shared grader and the pytest plugin that maps tests to requirement IDs |
 | `harness/coding_agent/` | The agent Valkyrie runs (`integrity-coder`) |
+| `harness/results.py` | Downloads runs and writes the results table and chart |
 | `tests/` | Unit tests for the harness itself |
 
 ## Commands
@@ -56,6 +57,9 @@ valk run start --agent integrity-coder --dataset dbintegrity/coding --provider m
   -s OPENAI_API_KEY modal-model-key --task-range 0:2 --follow
 valk run show RUN_ID
 valk run download RUN_ID --output run-output
+
+# results table + chart (results/summary.md, summary.csv, requirements.csv, chart.png)
+uv run --no-project --with matplotlib python -m harness.results --run <label>=<RUN_ID> ...
 
 # harness unit tests
 uv run --no-project --with pytest python -m pytest -q

@@ -1,6 +1,0 @@
-datasets:
-  - path: .
-metrics:
-  - type: uv-script
-    kwargs:
-      script_path: metric.py
