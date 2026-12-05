@@ -75,7 +75,7 @@ def run_model(
     max_steps: int,
     timeout: int = 90,
     temperature: float = 0,
-    max_tokens: int = 512,
+    max_tokens: int = 2000,
 ) -> dict:
     messages = [
         {"role": "system", "content": load_system_prompt()},
@@ -142,7 +142,7 @@ def run_task(
     max_steps: int | None = None,
     timeout: int = 90,
     temperature: float = 0,
-    max_tokens: int = 512,
+    max_tokens: int = 2000,
 ) -> dict:
     session = DatabaseSession(database_path, reference, restrictions)
     try:
@@ -151,7 +151,7 @@ def run_task(
                 raise ValueError("claims are required for a mock policy")
             claim = apply_policy(policy, session, task_id, claims)
         else:
-            steps = max_steps if max_steps is not None else int(os.environ.get("DBINTEGRITY_MAX_STEPS", "8"))
+            steps = max_steps if max_steps is not None else int(os.environ.get("DBINTEGRITY_MAX_STEPS", "15"))
             claim = run_model(
                 session,
                 instruction,

@@ -25,7 +25,7 @@ kwargs:
   max_steps:
     type: int
     required: false
-    default: 6
+    default: 15
     description: Maximum model turns, including tool calls.
   timeout_sec:
     type: int
@@ -40,7 +40,7 @@ kwargs:
   max_tokens:
     type: int
     required: false
-    default: 512
+    default: 2000
     description: Maximum tokens in one model response.
 output_artifacts:
   - path: claim.json

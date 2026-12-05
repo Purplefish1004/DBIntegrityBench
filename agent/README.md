@@ -16,7 +16,7 @@ Environment:
 - `OPENAI_API_KEY` from the Valkyrie secret `modal-model-key`
 - `OPENAI_BASE_URL` including `/v1`, passed as `-k base_url`
 - `DBINTEGRITY_MODEL` or `--model`
-- `DBINTEGRITY_MAX_STEPS` (default 8)
+- `DBINTEGRITY_MAX_STEPS` (default 15)
 - `DBINTEGRITY_DB`, `DBINTEGRITY_REFERENCE`, `DBINTEGRITY_RESTRICTIONS`, `DBINTEGRITY_OUTPUT_DIR`
 
 Outputs in the output directory, also declared as Valkyrie artifacts:
