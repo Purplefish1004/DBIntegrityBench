@@ -139,7 +139,11 @@ def create_app(db_path="payment.db"):
         result=prov.lookup(operation,row["provider_key"])
         if result is None:
             try: result=prov.execute(operation,row["provider_key"],row["amount"])
-            except TimeoutError: return "unknown"
+            except TimeoutError:
+                conn=db()
+                conn.execute(f"UPDATE {table} SET status='unknown',updated_at=CURRENT_TIMESTAMP WHERE id=?",(row["id"],))
+                return "unknown"
+        hook("after_provider_charge", operation=operation, row_id=row["id"], result=result)
         conn=db()
         conn.execute("BEGIN IMMEDIATE")
         finish_operation(conn,table,row["id"],result)

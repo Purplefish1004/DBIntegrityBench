@@ -136,10 +136,14 @@ def create_app(db_path="payment.db"):
     def process_existing(table, row, operation):
         # Provider lookup first: handles response-loss and local persistence crash windows.
         prov=app.extensions["provider"]
-        result=prov.lookup(operation,row["provider_key"])
+        result=None  # bug: treats an earlier timeout as "not charged" and retries with a fresh key
         if result is None:
-            try: result=prov.execute(operation,row["provider_key"]+"|new-attempt",row["amount"])
-            except TimeoutError: return "unknown"
+            try: result=prov.execute(operation,row["provider_key"]+"|"+secrets.token_hex(4),row["amount"])
+            except TimeoutError:
+                conn=db()
+                conn.execute(f"UPDATE {table} SET status='unknown',updated_at=CURRENT_TIMESTAMP WHERE id=?",(row["id"],))
+                return "unknown"
+        hook("after_provider_charge", operation=operation, row_id=row["id"], result=result)
         conn=db()
         conn.execute("BEGIN IMMEDIATE")
         finish_operation(conn,table,row["id"],result)

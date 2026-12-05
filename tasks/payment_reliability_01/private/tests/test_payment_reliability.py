@@ -51,8 +51,12 @@ def test_local_persistence_failure_recoverable(client,app,db_path,hooks):
     h=token(client); o=owned_order(client,h)
     def fail(**_): raise RuntimeError("simulated process crash after provider response")
     hooks["after_provider_charge"]=fail
-    with pytest.raises(RuntimeError):
-        pay(client,h,o["id"],o["total_amount"],"crash-window")
+    # The crash may surface as an exception or as a 500, depending on Flask's testing mode.
+    try:
+        crashed=pay(client,h,o["id"],o["total_amount"],"crash-window")
+        assert crashed.status_code>=500
+    except RuntimeError:
+        pass
     hooks.clear()
     r=pay(client,h,o["id"],o["total_amount"],"crash-window")
     assert r.status_code==200 and r.json["payment"]["status"]=="succeeded"

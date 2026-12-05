@@ -1,6 +1,5 @@
 {
   "fails": [
-    "PAY-2",
     "PAY-3"
   ],
   "mistake": "refund creation loads payment without checking ownership"
