@@ -1,1 +1,0 @@
-"""DBIntegrityBench package."""

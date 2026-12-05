@@ -1,13 +1,13 @@
-name: dbintegrity-agent
+name: integrity-coder
 install_cmd: python3 --version
 run_cmd: >-
-  python /bundle/dbintegrity-agent/run_agent.py "{problem_statement_path}"
+  python3 /bundle/integrity-coder/agent.py "{problem_statement_path}"
   --model "{model}"
   --base-url "{base_url}"
   --max-steps "{max_steps}"
+  --max-tokens "{max_tokens}"
   --timeout "{timeout_sec}"
   --temperature "{temperature}"
-  --max-tokens "{max_tokens}"
 final_output: /logs/artifacts
 secrets:
   OPENAI_API_KEY: modal-model-key
@@ -15,7 +15,7 @@ defaults:
   model:
     type: str
     required: true
-    description: Exact model id from the Modal Model APIs dashboard.
+    description: Model name of the Modal endpoint, e.g. kimi-k3.
 kwargs:
   base_url:
     type: str
@@ -25,30 +25,27 @@ kwargs:
   max_steps:
     type: int
     required: false
-    default: 15
+    default: 40
     description: Maximum model turns, including tool calls.
-  timeout_sec:
-    type: int
-    required: false
-    default: 90
-    description: Seconds to wait for one model HTTP response.
-  temperature:
-    type: float
-    required: false
-    default: 0
-    description: Sampling temperature sent to the model API.
   max_tokens:
     type: int
     required: false
-    default: 2000
+    default: 4000
     description: Maximum tokens in one model response.
+  timeout_sec:
+    type: int
+    required: false
+    default: 180
+    description: Seconds to wait for one model HTTP response.
+  temperature:
+    type: str
+    required: false
+    default: none
+    description: '"none" leaves it unset (some reasoning models reject it).'
 output_artifacts:
-  - path: claim.json
-    source: /logs/artifacts/claim.json
+  - path: app.tar.gz
+    source: /logs/artifacts/app.tar.gz
     required: false
-  - path: database.sqlite
-    source: /logs/artifacts/database.sqlite
-    required: false
-  - path: tool_log.jsonl
-    source: /logs/artifacts/tool_log.jsonl
+  - path: transcript.json
+    source: /logs/artifacts/transcript.json
     required: false
