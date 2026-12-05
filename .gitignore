@@ -1,0 +1,10 @@
+.env
+modal.json
+daytona.json
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+results/*.jsonl
+results/*.json

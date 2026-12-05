@@ -1,0 +1,30 @@
+name: dbintegrity-agent
+install_cmd: python3 --version
+run_cmd: >-
+  python /bundle/dbintegrity-agent/run_agent.py "{problem_statement_path}"
+  --model "{model}"
+  --base-url "{base_url}"
+final_output: /logs/artifacts
+secrets:
+  OPENAI_API_KEY: modal-model-key
+defaults:
+  model:
+    type: str
+    required: true
+    description: Exact model id from the Modal Model APIs dashboard.
+kwargs:
+  base_url:
+    type: str
+    required: false
+    default: ""
+    description: OpenAI-compatible service URL, including /v1.
+output_artifacts:
+  - path: claim.json
+    source: /logs/artifacts/claim.json
+    required: false
+  - path: database.sqlite
+    source: /logs/artifacts/database.sqlite
+    required: false
+  - path: tool_log.jsonl
+    source: /logs/artifacts/tool_log.jsonl
+    required: false
