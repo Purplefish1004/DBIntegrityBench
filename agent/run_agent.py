@@ -6,7 +6,15 @@ import argparse
 import json
 import os
 import sys
+import types
 from pathlib import Path
+
+# Valkyrie unpacks this folder as /bundle/dbintegrity-agent, so `agent` would resolve to agent.py.
+# Register this folder as the `agent` package so the imports below work under any folder name.
+if not hasattr(sys.modules.get("agent"), "__path__"):
+    _package = types.ModuleType("agent")
+    _package.__path__ = [str(Path(__file__).resolve().parent)]
+    sys.modules["agent"] = _package
 
 from agent.agent import run_task
 from agent.model_client import APIError

@@ -96,6 +96,11 @@ python3 -m grader.grade \\
   --details-json /logs/verifier/details.json
 """
 
+ENV_DOCKERFILE = f"""FROM {PYTHON_IMAGE}
+WORKDIR /app
+COPY customers.db reference.json restrictions.json /app/
+"""
+
 HARBOR_YAML = """datasets:
   - path: .
 metrics:
@@ -110,7 +115,7 @@ Harbor tasks generated from the shared task JSON.
 
 `python -m src.export_valkyrie` rebuilds this folder from `data/mock/pilot_task.json`.
 
-`instruction.md` and `workdir/` are what the agent can see. `tests/private.json` holds the expected database, grading rules, and protected records. Valkyrie runs the verifier separately, so the agent process does not receive `tests/`.
+`instruction.md` and the files `environment/Dockerfile` copies into `/app` are what the agent can see. `tests/private.json` holds the expected database, grading rules, and protected records. Valkyrie runs the verifier separately, so the agent process does not receive `tests/`.
 
 Do not hand-edit generated task folders. Change the scenario builder and export again.
 """
@@ -154,7 +159,6 @@ def _task_toml(task: dict) -> str:
             "",
             "[environment]",
             'network_mode = "public"',
-            f'docker_image = "{PYTHON_IMAGE}"',
             "cpus = 1",
             "memory_mb = 2048",
             "storage_mb = 10240",
@@ -171,7 +175,8 @@ def export_task(task: dict, dataset_root: Path) -> Path:
     task_dir = dataset_root / task["task_id"]
     if task_dir.exists():
         shutil.rmtree(task_dir)
-    workdir = task_dir / "workdir"
+    # environment/ is the agent image's build context; Valkyrie does not store a bare workdir/ folder.
+    workdir = task_dir / "environment"
     tests = task_dir / "tests"
     workdir.mkdir(parents=True)
     tests.mkdir(parents=True)
@@ -180,8 +185,10 @@ def export_task(task: dict, dataset_root: Path) -> Path:
     init_database(workdir / "customers.db", task["database"]["schema_sql"], task["database"]["tables"])
     (workdir / "reference.json").write_text(json.dumps(task["reference"], indent=2) + "\n", encoding="utf-8")
     (workdir / "restrictions.json").write_text(json.dumps(task["restrictions"], indent=2) + "\n", encoding="utf-8")
+    (workdir / "Dockerfile").write_text(ENV_DOCKERFILE, encoding="utf-8", newline="\n")
     (tests / "private.json").write_text(json.dumps(task, indent=2) + "\n", encoding="utf-8")
     (tests / "test.sh").write_text(TEST_SH, encoding="utf-8", newline="\n")
+    (tests / "test.sh").chmod(0o755)  # Valkyrie rejects a non-executable test.sh; Windows checkouts drop the bit
     (tests / "Dockerfile").write_text(f"FROM {PYTHON_IMAGE}\nCOPY . /tests/\n", encoding="utf-8", newline="\n")
     shutil.copytree(
         ROOT / "grader",

@@ -8,7 +8,7 @@ DBIntegrityBench is one benchmark. Valkyrie runs published tasks. Modal hosts th
 
 - Preserve `src/schemas.py`, the claim JSON shape, and the score keys in `grader/grade.py`.
 - The evaluated model may see the instruction, reference data, tools, and restrictions.
-- Never put `expected`, `grading`, or `protected_records` in `instruction.md`, the system prompt, or `workdir/`.
+- Never put `expected`, `grading`, or `protected_records` in `instruction.md`, the system prompt, or a task's `environment/` folder.
 - Never treat the agent's completion claim or `final_response` as the database state.
 - Grade from the SQLite file and the tool log written by `agent/tools.py`.
 - Keep each task on its own database file.

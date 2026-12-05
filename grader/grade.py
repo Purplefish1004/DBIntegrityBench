@@ -151,6 +151,12 @@ def _load_json(path: Path, default):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _load_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Grade a DBIntegrityBench task from its database and claim.")
     parser.add_argument("--database", required=True, type=Path)
@@ -162,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     task = json.loads(args.task.read_text(encoding="utf-8"))
     claim = _load_json(args.claim, None)
-    tool_log = _load_json(args.tool_log, [])
+    tool_log = _load_jsonl(args.tool_log)
     result = grade_task(task, args.database, claim, tool_log)
     write_valkyrie_outputs(result, args.reward_json, args.details_json)
     return 0

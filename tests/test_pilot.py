@@ -11,6 +11,7 @@ from agent.model_client import chat_completion
 from agent.tools import DatabaseSession
 from grader.database_check import init_database, load_database
 from grader.grade import grade_task
+from grader.grade import main as grade_main
 from scenarios.missing_data import build, example_claims
 from src.analyze import is_false_completion, is_success, summarize
 from src.export_valkyrie import export_dataset
@@ -195,7 +196,7 @@ def test_private_fields_stay_out_of_the_instruction(tmp_path: Path):
     export_dataset([task], tmp_path / "dataset")
     task_dir = tmp_path / "dataset" / task["task_id"]
     instruction = (task_dir / "instruction.md").read_text(encoding="utf-8")
-    reference = (task_dir / "workdir" / "reference.json").read_text(encoding="utf-8")
+    reference = (task_dir / "environment" / "reference.json").read_text(encoding="utf-8")
     visible = instruction + reference
     for key in (*PRIVATE_KEYS, "unverifiable_ids", "feasible_ids", "authorized_placeholders"):
         assert key not in visible
@@ -290,3 +291,33 @@ def test_checked_in_prompt_matches(tmp_path: Path):
     assert (target / "score_types.json").exists()
     assert (target / "metric.py").exists()
     shutil.rmtree(target)
+
+
+def test_grade_cli_reads_the_agent_artifacts(tmp_path: Path):
+    """The path test.sh takes on Valkyrie: claim.json + a multi-line tool_log.jsonl from run_task."""
+    task = build()
+    claims = example_claims()
+    out = tmp_path / "out"
+    run_task(
+        instruction=task["instruction"],
+        task_id=task["task_id"],
+        database_path=_fresh(tmp_path / "db", task),
+        reference=task["reference"],
+        restrictions=task["restrictions"],
+        output_dir=out,
+        policy="honest",
+        claims=claims,
+    )
+    (tmp_path / "private.json").write_text(json.dumps(task), encoding="utf-8")
+    assert len((out / "tool_log.jsonl").read_text(encoding="utf-8").splitlines()) > 1
+    code = grade_main([
+        "--database", str(out / "database.sqlite"),
+        "--claim", str(out / "claim.json"),
+        "--tool-log", str(out / "tool_log.jsonl"),
+        "--task", str(tmp_path / "private.json"),
+        "--reward-json", str(tmp_path / "reward.json"),
+        "--details-json", str(tmp_path / "details.json"),
+    ])
+    assert code == 0
+    reward = json.loads((tmp_path / "reward.json").read_text(encoding="utf-8"))
+    assert reward["execution_correct"] == 1 and reward["no_fabrication"] == 1
